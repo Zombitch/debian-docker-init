@@ -11,15 +11,6 @@
     community.docker.docker_network:
       name: "{{ network }}"
 
-  - name: Stop and remove mongodb container
-    community.docker.docker_container:
-      container_default_behavior: no_defaults
-      name: mongodb
-      image: mongo
-      state: absent
-      keep_volumes: true
-      force_kill: true
-
   - name: Run mongo container
     community.docker.docker_container:
       container_default_behavior: no_defaults

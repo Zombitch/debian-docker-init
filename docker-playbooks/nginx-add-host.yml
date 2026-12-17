@@ -7,17 +7,11 @@
       path: "/var/lib/docker/volumes/nginx_data/_data/conf.d/default.conf"
       state: absent
 
-  - name: Delete old conf for the current domain on nginx
-    file:
-      path: "/var/lib/docker/volumes/nginx_data/_data/conf.d/{{ domain }}.conf"
-      state: absent
-
-  - name: Add config 
-    ansible.builtin.blockinfile:
-      path: "/var/lib/docker/volumes/nginx_data/_data/conf.d/{{ domain }}.conf"
-      create: true
-      mode: a+rwx
-      block: |
+  - name: Write config for the domain
+    ansible.builtin.copy:
+      dest: "/var/lib/docker/volumes/nginx_data/_data/conf.d/{{ domain }}.conf"
+      mode: "0644"
+      content: |
         server {
           listen 443 ssl;
           listen [::]:443 ssl;
@@ -40,11 +34,13 @@
                 proxy_set_header X-Forwarded-Proto $scheme;
             }
         }
-      state: present
+    register: host_conf
 
-  - name: Run nginx container
+  # Only restart nginx when a config actually changed
+  - name: Restart nginx container
     community.docker.docker_container:
       container_default_behavior: no_defaults
       name: nginx
       state: started
       restart: true
+    when: host_conf.changed

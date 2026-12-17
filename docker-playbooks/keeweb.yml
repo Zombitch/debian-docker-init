@@ -6,26 +6,21 @@
     community.docker.docker_volume:
       name: keeweb_data
 
-  - name: Delete previous antelle/keeweb image
+  - name: Pull latest antelle/keeweb image
     community.docker.docker_image:
       name: antelle/keeweb
-      state: absent
-      force_absent: true
+      source: pull
+      force_source: true
 
-  - name: Remove keeweb container
-    community.docker.docker_container:
-      container_default_behavior: no_defaults
-      name: keeweb
-      state: absent
-      force_kill: true
-
-  - name: Run keeweb container
+  # Creating (not starting) the container populates the empty volume with the
+  # image's default /etc/nginx content on first run only.
+  - name: Create keeweb container
     community.docker.docker_container:
       container_default_behavior: no_defaults
       name: keeweb
       image: antelle/keeweb
       hostname: keeweb_host
-      state: started
+      state: present
       restart_policy: always
       exposed_ports :
         - 0.0.0.0:80:80
@@ -34,23 +29,11 @@
       networks:
         - name: "dmz_network"
 
-  - name: Stop antelle/keeweb container
-    community.docker.docker_container:
-      name: keeweb
-      state: stopped
-      force_kill: true
-
-  - name: Delete keeweb.conf for embedded nginx
-    file:
-      path: /var/lib/docker/volumes/keeweb_data/_data/conf.d/keeweb.conf
-      state: absent
-
-  - name: ReWrite keeweb.conf to enable port 80
-    ansible.builtin.blockinfile:
-      path: /var/lib/docker/volumes/keeweb_data/_data/conf.d/keeweb.conf
-      create: true
-      mode: a+rwx
-      block: |
+  - name: Write keeweb.conf to enable port 80
+    ansible.builtin.copy:
+      dest: /var/lib/docker/volumes/keeweb_data/_data/conf.d/keeweb.conf
+      mode: "0644"
+      content: |
         server {
             listen       80;
             listen  [::]:80;
@@ -61,19 +44,21 @@
             location / {
                 try_files $uri $uri/ =404;
             }
-            
+
             location ~ /\. {
                 deny all;
             }
         }
-      state: present
+    register: keeweb_conf
 
-  - name: Restart keeweb container
+  - name: Run keeweb container
     community.docker.docker_container:
       container_default_behavior: no_defaults
       name: keeweb
+      image: antelle/keeweb
       hostname: keeweb_host
       state: started
+      restart: "{{ keeweb_conf.changed }}"
       restart_policy: always
       exposed_ports :
         - 0.0.0.0:80:80

@@ -11,17 +11,11 @@
     community.docker.docker_volume:
       name: codeserver_data
 
-  - name: Delete Dockerfile
-    file:
-      path: /data/code-server/docker/Dockerfile
-      state: absent
-
-  - name: Write docker file
-    ansible.builtin.blockinfile:
-      path: /data/code-server/docker/Dockerfile
-      create: true
-      mode: a+rwx
-      block: |
+  - name: Write Dockerfile
+    ansible.builtin.copy:
+      dest: /data/code-server/docker/Dockerfile
+      mode: "0644"
+      content: |
         FROM linuxserver/code-server
         RUN apt-get update
         RUN apt-get install nodejs -y
@@ -38,20 +32,19 @@
         ENV PATH $NODE_PATH:$PATH
         RUN npm install -g @angular/cli
         RUN npm install -g @nestjs/cli
-      state: present
 
-  - name: Delete previous image
-    community.docker.docker_image:
-      name: mvs/code-server
-      state: absent
-      force_absent: true
-
-  - name: Create an image
+  # Rebuild on every run with a freshly pulled base image and no layer cache,
+  # so replaying the playbook updates code-server. The container below is only
+  # recreated when the resulting image ID changed.
+  - name: Build code-server image
     community.docker.docker_image:
       name: mvs/code-server
       source: build
+      force_source: true
       build:
         path: /data/code-server/docker
+        pull: true
+        nocache: true
 
   - name: Run code-server container
     community.docker.docker_container:

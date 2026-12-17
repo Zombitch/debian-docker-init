@@ -67,6 +67,7 @@
           - nftables
         state: present
         update_cache: true
+        cache_valid_time: 3600
 
     - name: Create nginx log directory on host
       ansible.builtin.file:

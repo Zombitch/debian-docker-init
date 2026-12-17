@@ -7,17 +7,11 @@
       path: /data/eva/docker
       state: directory
 
-  - name: Delete Dockerfile
-    file:
-      path: /data/eva/docker/Dockerfile
-      state: absent
-
-  - name: Write docker file
-    ansible.builtin.blockinfile:
-      path: /data/eva/docker/Dockerfile
-      create: true
-      mode: a+rwx
-      block: |
+  - name: Write Dockerfile
+    ansible.builtin.copy:
+      dest: /data/eva/docker/Dockerfile
+      mode: "0644"
+      content: |
         FROM alpine
         RUN apk add --update nodejs
         RUN apk add --update npm
@@ -30,20 +24,16 @@
         RUN cd eva-main && npm i
         EXPOSE 4200
         CMD cd eva-main && ng serve --host 0.0.0.0
-      state: present
 
-  - name: Delete previous image
-    community.docker.docker_image:
-      name: mvs/eva
-      state: absent
-      force_absent: true
-
-  - name: Create an image
+  - name: Build eva image (fresh base image and sources)
     community.docker.docker_image:
       name: mvs/eva
       source: build
-      build: 
+      force_source: true
+      build:
         path: /data/eva/docker
+        pull: true
+        nocache: true
 
   - name: Run eva container
     community.docker.docker_container:
