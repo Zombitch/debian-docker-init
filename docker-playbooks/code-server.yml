@@ -32,6 +32,8 @@
         ENV PATH $NODE_PATH:$PATH
         RUN npm install -g @angular/cli
         RUN npm install -g @nestjs/cli
+        RUN npm install -g @anthropic-ai/claude-code
+        RUN npm install -g @openai/codex
 
   # Rebuild on every run with a freshly pulled base image and no layer cache,
   # so replaying the playbook updates code-server. The container below is only
