@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+# Do not advertise the nginx version.
+server_tokens off;
+
+# Default HTTPS server: refuse the TLS handshake for unknown / missing server names so the
+# certificate of the first vhost is not served to scanners and IP-based requests.
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}

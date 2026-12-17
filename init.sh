@@ -11,12 +11,19 @@ fi
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 apt-get update
-apt-get install -y ca-certificates curl ansible python3-docker
+apt-get install -y ca-certificates curl gnupg ansible python3-docker
 
 # Docker official apt repository (deb822 format)
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
 chmod a+r /etc/apt/keyrings/docker.asc
+# Verify the downloaded key against Docker's published fingerprint before trusting it.
+DOCKER_GPG_FPR="9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+if ! gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc | grep -q "^fpr:::::::::${DOCKER_GPG_FPR}:"; then
+  echo "Docker GPG key fingerprint mismatch, aborting" >&2
+  rm -f /etc/apt/keyrings/docker.asc
+  exit 1
+fi
 
 # shellcheck source=/dev/null
 CODENAME="$(. /etc/os-release && echo "${VERSION_CODENAME}")"

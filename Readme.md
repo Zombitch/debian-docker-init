@@ -28,7 +28,7 @@ Shared defaults live in `group_vars/all.yml`: docker network (`dmz_network`), ti
 | `code-server.yml` | VS Code in the browser | `codeserver_host:8443` |
 | `neko.yml` | Neko virtual browser (web UI via nginx, WebRTC UDP 52000-52100 published) | `neko_host:8080` |
 | `mongodb.yml` | MongoDB | – (`mongodb:27017` on the network) |
-| `json-server.yml` | Mock REST API from `/data/db_mock.json` | `json_server_host:80` |
+| `json-server.yml` | Mock REST API from `/data/json-server/db.json` | `json_server_host:80` |
 
 ```bash
 ansible-playbook docker-playbooks/nginx.yml
@@ -92,4 +92,11 @@ R: Use `nginx-add-host.yml`: the generated vhost already forwards the `Upgrade`/
 Q: Upgrading from the previous version of these playbooks?
 R: `mongdb.yml` is now `mongodb.yml`; `request-new-certificat.sh` is now `request-new-certificate.sh` (email via `CERTBOT_EMAIL`, no more `--force-renewal`); `certbot-init-ssl-cert.sh` was removed (it used a different certificate directory than the rest); the manual certbot.conf step is now done by `nginx.yml`. Existing vhosts must be regenerated with `nginx-add-host.yml` (certificate path moved to `/etc/nginx/letsencrypt/live/...`). `keeweb.yml` and `eva.yml` were removed: delete their containers (`docker rm -f keeweb eva`), images and the orphan `keeweb_data` volume by hand if they are still on the host.
 
-Also: Neko's web UI is no longer published on host port 8080 (use nginx, `docker_host=neko_host:8080`). json-server now reads `/data/json-server/db.json` (move your old `/data/db_mock.json` there). Playbooks need root: run as root, or add `-K` to ask for the sudo password. The certificate scripts default to the volume path `/var/lib/docker/volumes/nginx_data/_data` (override with `NGINX_VOLUME_PATH`, `NGINX_CONTAINER`, `CERTBOT_IMAGE`).
+Also: Neko's web UI is no longer published on host port 8080 (use nginx, `docker_host=neko_host:8080`). json-server now reads `/data/json-server/db.json` (move your old `/data/json-server/db.json` there). Playbooks need root: run as root, or add `-K` to ask for the sudo password. The certificate scripts default to the volume path `/var/lib/docker/volumes/nginx_data/_data` (override with `NGINX_VOLUME_PATH`, `NGINX_CONTAINER`, `CERTBOT_IMAGE`).
+
+### Hardening applied
+
+* nginx: version hidden, default HTTPS server rejects unknown host names (`ssl_reject_handshake`), all capabilities dropped except those the master process needs, `X-Forwarded-For` is set from the real client address (not client-supplied).
+* Host: `unattended-upgrades` installed by `nginx.yml` for automatic Debian security updates. Container images are updated by replaying playbooks.
+* `init.sh` verifies Docker's apt GPG key fingerprint; `request-new-certificate.sh` validates the domain.
+* Known residual risks: `neko` needs `SYS_ADMIN`; `code-server` runs without `no-new-privileges` (sudo in terminal) and installs unpinned npm CLIs at build time; GitHub Actions are pinned by tag, not SHA.

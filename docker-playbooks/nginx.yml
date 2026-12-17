@@ -48,6 +48,8 @@
             - name: "{{ network }}"
           security_opts:
             - no-new-privileges:true
+          cap_drop: [ALL]
+          capabilities: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE, DAC_OVERRIDE]
           healthcheck:
             test: ["CMD-SHELL", "nginx -t || exit 1"]
             interval: 30s
@@ -84,6 +86,13 @@
         mode: "0644"
       notify: Reload nginx
 
+    - name: Deploy hardening (hidden version, default HTTPS server rejecting unknown hosts)
+      ansible.builtin.template:
+        src: security.conf.j2
+        dest: "{{ nginx_volume_path }}/conf.d/00-security.conf"
+        mode: "0644"
+      notify: Reload nginx
+
     - name: Deploy shared WebSocket map
       ansible.builtin.template:
         src: websocket-map.conf.j2
@@ -97,6 +106,7 @@
           - logrotate
           - fail2ban
           - nftables
+          - unattended-upgrades  # automatic Debian security updates for the host
         state: present
         update_cache: true
         cache_valid_time: 3600
