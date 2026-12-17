@@ -18,8 +18,8 @@
 - name: Update the container and roll back if it does not become healthy
   block:
     - name: Pull the latest image and (re)create the container
-      community.docker.docker_container: >-
-        {{ svc_params | combine({'name': svc_name, 'image': svc_image, 'pull': svc_pull | default('always'), 'state': 'started'}) }}
+      community.docker.docker_container:
+      args: "{{ svc_params | combine({'name': svc_name, 'image': svc_image, 'pull': svc_pull | default('always'), 'state': 'started'}) }}"
       register: svc_deploy
       no_log: "{{ svc_no_log | default(false) }}"
 
@@ -43,8 +43,8 @@
       no_log: "{{ svc_no_log | default(false) }}"
   rescue:
     - name: Roll back to the previous image
-      community.docker.docker_container: >-
-        {{ svc_params | combine({'name': svc_name, 'image': svc_before.container.Image, 'pull': 'never', 'state': 'started', 'recreate': true}) }}
+      community.docker.docker_container:
+      args: "{{ svc_params | combine({'name': svc_name, 'image': svc_before.container.Image, 'pull': 'never', 'state': 'started', 'recreate': true}) }}"
       when:
         - svc_before.exists
         - svc_deploy is defined

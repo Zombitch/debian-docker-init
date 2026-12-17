@@ -36,6 +36,11 @@
 
     # Base image is pulled on every build; CACHEBUST (today's date) refreshes the apt/npm
     # layers at most once a day, so an unchanged day does not recreate the container.
+    - name: Look up the current code-server image
+      community.docker.docker_image_info:
+        name: "{{ code_server_local_image }}"
+      register: code_server_image_before
+
     - name: Build image on the latest base
       community.docker.docker_image_build:
         name: "{{ code_server_local_image }}"
@@ -44,6 +49,11 @@
         pull: true
         args:
           CACHEBUST: "{{ ansible_facts['date_time']['date'] }}"
+      register: code_server_build
+      # rebuild: always reports "changed" on every run; only report a real new image.
+      changed_when: >-
+        code_server_image_before.images | length == 0
+        or code_server_image_before.images[0].Id != code_server_build.image.Id
 
     - name: Run the freshly built code-server image
       ansible.builtin.include_tasks: includes/deploy_container.yml
