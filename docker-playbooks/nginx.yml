@@ -79,6 +79,14 @@
         state: absent
       notify: Reload nginx
 
+    # Legacy hand-written ACME server from older versions of this project: it declares a second
+    # default_server on port 80 and is replaced by 00-acme-redirect.conf below.
+    - name: Remove legacy certbot.conf
+      ansible.builtin.file:
+        path: "{{ nginx_volume_path }}/conf.d/certbot.conf"
+        state: absent
+      notify: Reload nginx
+
     - name: Deploy ACME challenge / HTTPS redirect server
       ansible.builtin.template:
         src: acme-redirect.conf.j2
